@@ -32,9 +32,12 @@ class InvestigationService:
             customer_id=payload.customer_id,
             title=payload.title,
             description=payload.description,
+            dispute_amount=payload.dispute_amount,
+            currency=payload.currency,
             issue_type=payload.issue_type,
             priority=payload.priority,
             status=InvestigationStatus.PENDING,
+            current_agent="PENDING",
             created_by=created_by_id
         )
         db.add(inv)

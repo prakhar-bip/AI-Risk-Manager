@@ -86,8 +86,9 @@ class ZeroKnowledgePrivacyEngine(BaseAgent):
             if orig:
                 sanitized_complaint = sanitized_complaint.replace(orig, tok)
 
-        # Regex fallback for email and phone in complaint
+        # Regex fallback for email, phone, and card numbers in complaint
         sanitized_complaint = re.sub(r"[\w\.-]+@[\w\.-]+\.\w+", "[EMAIL_TOK_REDACTED]", sanitized_complaint)
+        sanitized_complaint = re.sub(r"\b\d{4}[-\s]?\d{4}[-\s]?\d{4}[-\s]?\d{4}\b", "[CARD_TOK_REDACTED]", sanitized_complaint)
         sanitized_complaint = re.sub(r"\+?\d{10,12}", "[PHONE_TOK_REDACTED]", sanitized_complaint)
 
         privacy_payload = {

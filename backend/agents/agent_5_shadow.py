@@ -14,14 +14,29 @@ class PreFlightShadowSimulationAgent(BaseAgent):
         super().__init__(name="PreFlightShadowSimulationAgent", step_number=5)
 
     def _generate_fallback(self, user_prompt: str) -> Dict[str, Any]:
+        amount = float(getattr(self, "_current_amount", 4999.0) or 4999.0)
+        p = user_prompt.lower()
+        if "prompt_injection_detected': true" in p or "flag_fraud" in p:
+            fraud_score = 0.84
+            retention = "NEUTRAL"
+        elif "critical" in p or amount > 75000:
+            fraud_score = 0.32
+            retention = "POSITIVE"
+        elif amount > 25000:
+            fraud_score = 0.14
+            retention = "POSITIVE"
+        else:
+            fraud_score = 0.06
+            retention = "POSITIVE"
+
         return {
-            "predicted_financial_impact": float(getattr(self, "_current_amount", 4999.0)),
-            "fraud_risk_score": 0.08,
-            "customer_retention_impact": "POSITIVE",
+            "predicted_financial_impact": round(amount, 2),
+            "fraud_risk_score": fraud_score,
+            "customer_retention_impact": retention,
             "operational_cost": 150.0,
             "predictive_impact_summary": (
-                "Shadow simulation predicts net financial outflow of dispute amount with 0.08 low fraud risk score. "
-                "Immediate resolution boosts customer lifetime retention value while keeping ops handling cost under INR 150."
+                f"Shadow simulation predicts net financial exposure of INR {amount:,.2f} with {fraud_score:.2f} fraud risk score. "
+                f"Retention outlook: {retention}; estimated ops cost INR 150.00."
             )
         }
 

@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
 from backend.database import get_db
 from backend.models.user import User
@@ -43,10 +43,20 @@ def get_report_detail(
 @router.get("/{id}/export")
 def export_report_pdf(
     id: str,
+    download: bool = Query(False, description="Return binary PDF file download when true"),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_active_user)
 ):
     """Generates and exports formal PDF audit report."""
+    if download:
+        filename, pdf_bytes = report_service.export_pdf_bytes(db, id)
+        media = "application/pdf" if filename.endswith(".pdf") else "text/plain"
+        return Response(
+            content=pdf_bytes,
+            media_type=media,
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'}
+        )
+
     exported = report_service.export_pdf_report(db, id)
     return api_response(
         data=exported,

@@ -8,8 +8,11 @@ class InvestigationCreate(BaseModel):
     customer_id: str
     title: str
     description: str
+    dispute_amount: float = 0.0
+    currency: str = "INR"
     issue_type: InvestigationIssueType = InvestigationIssueType.DOUBLE_CHARGE
     priority: InvestigationPriority = InvestigationPriority.MEDIUM
+    auto_start: bool = False
 
 
 class InvestigationResponse(BaseModel):
@@ -18,12 +21,15 @@ class InvestigationResponse(BaseModel):
     customer_id: str
     title: str
     description: str
+    dispute_amount: float = 0.0
+    currency: str = "INR"
     issue_type: InvestigationIssueType
     priority: InvestigationPriority
     status: InvestigationStatus
     current_agent: Optional[str] = None
     decision_type: Optional[str] = None
     final_decision: Optional[str] = None
+    confidence: Optional[float] = None
     created_by: str
     completed_at: Optional[datetime] = None
     created_at: datetime

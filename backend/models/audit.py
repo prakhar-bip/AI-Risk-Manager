@@ -11,7 +11,7 @@ class AuditLog(Base, TimestampMixin):
     audit_id = Column(String(36), primary_key=True, default=generate_uuid)
     investigation_id = Column(String(36), ForeignKey("investigations.investigation_id"), nullable=False, index=True)
     audit_hash = Column(String(128), nullable=False)
-    decision_type = Column(String(50), nullable=False)
+    decision_type = Column(String(120), nullable=False)
     compliance_status = Column(SQLEnum(ComplianceStatus), nullable=False, default=ComplianceStatus.PASSED)
     remarks = Column(Text, nullable=False)
 

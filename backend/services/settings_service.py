@@ -51,9 +51,34 @@ class SettingsService:
     @staticmethod
     def update_settings(payload: Dict[str, Any]) -> Dict[str, Any]:
         global SYSTEM_SETTINGS
+        allowed_categories = {"models", "temperature", "privacy", "rag", "thresholds"}
         for category, vals in payload.items():
-            if category in SYSTEM_SETTINGS and isinstance(vals, dict):
-                SYSTEM_SETTINGS[category].update(vals)
-            else:
-                SYSTEM_SETTINGS[category] = vals
+            if category not in allowed_categories:
+                continue
+            if isinstance(vals, dict):
+                # Never allow overwriting external base URLs via API payload (prevent SSRF)
+                safe_vals = {
+                    k: v for k, v in vals.items()
+                    if k not in {"nvidia_base_url", "groq_base_url"}
+                }
+                SYSTEM_SETTINGS[category].update(safe_vals)
+
+        # Propagate runtime model/provider/threshold changes to active services
+        models_cfg = SYSTEM_SETTINGS.get("models", {})
+        if "primary_provider" in models_cfg:
+            prov = str(models_cfg["primary_provider"]).lower()
+            if prov in {"nvidia", "groq"}:
+                llm_client.primary_provider = prov
+        if "primary_model" in models_cfg and models_cfg["primary_model"]:
+            llm_client.nvidia_model = str(models_cfg["primary_model"])
+        if "fallback_model" in models_cfg and models_cfg["fallback_model"]:
+            llm_client.groq_model = str(models_cfg["fallback_model"])
+
+        temp_cfg = SYSTEM_SETTINGS.get("temperature", {})
+        if "default_temperature" in temp_cfg:
+            try:
+                llm_client.temperature = float(temp_cfg["default_temperature"])
+            except (TypeError, ValueError):
+                pass
+
         return SettingsService.get_settings()

@@ -1,0 +1,4 @@
+# Optional heavy local ML / ChromaDB stack (for environments with >=4 GB RAM)
+-r requirements.txt
+chromadb>=0.5.0
+sentence-transformers>=3.0.0

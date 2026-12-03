@@ -20,6 +20,14 @@ class Settings(BaseSettings):
     DATABASE_URL: str = "sqlite:///./riskmanager.db"
     ASYNC_DATABASE_URL: str = "sqlite+aiosqlite:///./riskmanager.db"
 
+    @field_validator("DATABASE_URL", mode="before")
+    @classmethod
+    def normalize_database_url(cls, v: str) -> str:
+        """Normalize legacy postgres:// URLs from free-tier cloud providers for SQLAlchemy 2.0."""
+        if isinstance(v, str) and v.startswith("postgres://"):
+            return v.replace("postgres://", "postgresql://", 1)
+        return v
+
     # CORS
     BACKEND_CORS_ORIGINS: List[str] = [
         "http://localhost:3000",

@@ -153,8 +153,9 @@ class MultiLLMClient:
             ]
 
         # Execute through failover chain
+        placeholders = {"", "your-nvidia-nim-api-key", "your-groq-api-key", "nvapi-your-key-here", "gsk_your-key-here"}
         for name, base_url, key, target_model in providers:
-            if not key or not base_url:
+            if not key or key.strip() in placeholders or not base_url:
                 logger.debug(f"[MultiLLMClient] Skipping {name}: missing credentials")
                 continue
 

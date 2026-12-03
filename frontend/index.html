@@ -195,26 +195,34 @@
                 type="password"
                 id="login-password"
                 class="login-input-control"
-                value="••••••••"
+                value="Password123!"
                 required
                 placeholder="••••••••"
               />
             </div>
+
+            <div
+              id="login-error-msg"
+              style="
+                display: none;
+                margin-bottom: 12px;
+                padding: 10px 12px;
+                border-radius: 8px;
+                background: rgba(244, 63, 94, 0.14);
+                border: 1px solid rgba(244, 63, 94, 0.4);
+                color: #fda4af;
+                font-size: 0.8rem;
+              "
+            ></div>
 
             <div class="login-actions-row">
               <label class="remember-me-wrap">
                 <input type="checkbox" checked />
                 <span>Remember me</span>
               </label>
-              <a
-                href="#"
-                class="forgot-password-link"
-                onclick="
-                  event.preventDefault();
-                  alert('Password reset instructions sent to your email.');
-                "
-                >Forgot password?</a
-              >
+              <span style="font-size: 0.74rem; color: var(--text-dim)">
+                Demo: <code style="color: var(--primary-cyan)">prakhar@riskmanager.ai</code> / <code style="color: var(--primary-cyan)">Password123!</code>
+              </span>
             </div>
 
             <button
@@ -227,21 +235,21 @@
           </form>
 
           <div class="login-divider">
-            <span>OR CONTINUE WITH</span>
+            <span>OR QUICK DEMO ACCESS</span>
           </div>
 
           <div class="sso-buttons-group">
-            <button type="button" class="btn-sso-item" onclick="performLogin()">
+            <button type="button" class="btn-sso-item" onclick="performDemoLogin('prakhar@riskmanager.ai')">
               <svg class="sso-icon" viewBox="0 0 23 23" fill="none">
                 <path fill="#F35325" d="M1 1h10v10H1z" />
                 <path fill="#81BC06" d="M12 1h10v10H12z" />
                 <path fill="#05A6F0" d="M1 12h10v10H1z" />
                 <path fill="#FFBA08" d="M12 12h10v10H12z" />
               </svg>
-              <span>Continue with Microsoft</span>
+              <span>Demo Exec (Prakhar)</span>
             </button>
 
-            <button type="button" class="btn-sso-item" onclick="performLogin()">
+            <button type="button" class="btn-sso-item" onclick="performDemoLogin('maria.r@riskmanager.ai')">
               <svg class="sso-icon" viewBox="0 0 24 24">
                 <path
                   fill="#4285F4"
@@ -260,7 +268,7 @@
                   d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
                 />
               </svg>
-              <span>Continue with Google</span>
+              <span>Compliance Officer</span>
             </button>
           </div>
 
@@ -332,7 +340,7 @@
                 <i class="fa-solid fa-coins"></i>
                 <span>Incoming Tokens</span>
               </div>
-              <span class="nav-badge">8</span>
+              <span class="nav-badge" id="nav-badge-tokens">0</span>
             </a>
             <a
               href="#investigation"
@@ -349,7 +357,7 @@
                 <i class="fa-solid fa-user-shield"></i>
                 <span>Human Approval Queue</span>
               </div>
-              <span class="nav-badge warning">9</span>
+              <span class="nav-badge warning" id="nav-badge-approvals">0</span>
             </a>
           </div>
 
@@ -395,7 +403,7 @@
         </div>
 
         <div class="sidebar-footer">
-          <div>Build 2026.08.7 · Region APAC-1</div>
+          <div>v1.2.0 · 9-Agent Multi-LLM Mesh</div>
         </div>
       </aside>
 
@@ -418,13 +426,13 @@
               <input
                 type="text"
                 id="global-search"
-                placeholder="Search tokens, cases, customer ID..."
+                placeholder="Search token ID or customer (Enter)..."
               />
             </div>
 
             <div class="mesh-status-indicator">
               <span class="status-dot"></span>
-              <span>Mesh Online (8/8)</span>
+              <span id="mesh-status-text">Mesh Online (9/9)</span>
             </div>
 
             <button class="btn btn-primary btn-sm" id="btn-new-dispute">
@@ -432,11 +440,19 @@
             </button>
 
             <div class="user-profile">
-              <div class="avatar">AM</div>
+              <div class="avatar" id="header-user-avatar">PB</div>
               <div class="user-info">
-                <div class="user-name">Aarav Menon</div>
-                <div class="user-role">Operations Manager</div>
+                <div class="user-name" id="header-user-name">Prakhar Batwal</div>
+                <div class="user-role" id="header-user-role">Operations Exec</div>
               </div>
+              <button
+                class="btn btn-secondary btn-sm"
+                id="btn-logout"
+                title="Sign out"
+                style="padding: 6px 8px; margin-left: 6px"
+              >
+                <i class="fa-solid fa-right-from-bracket"></i>
+              </button>
             </div>
           </div>
         </header>
@@ -465,9 +481,9 @@
                     <i class="fa-solid fa-clock-rotate-left"></i>
                   </div>
                 </div>
-                <div class="stat-value">34</div>
+                <div class="stat-value" id="dash-pending-tokens">--</div>
                 <div class="stat-change positive">
-                  <i class="fa-solid fa-arrow-up"></i> +6 vs yesterday
+                  <i class="fa-solid fa-circle-dot"></i> Live DB queue
                 </div>
               </div>
 
@@ -478,9 +494,9 @@
                     <i class="fa-solid fa-circle-check"></i>
                   </div>
                 </div>
-                <div class="stat-value">212</div>
+                <div class="stat-value" id="dash-completed-today">--</div>
                 <div class="stat-change positive">
-                  <i class="fa-solid fa-arrow-up"></i> +14.2%
+                  <i class="fa-solid fa-bolt"></i> Autonomous + Approved
                 </div>
               </div>
 
@@ -491,23 +507,22 @@
                     <i class="fa-solid fa-user-check"></i>
                   </div>
                 </div>
-                <div class="stat-value">9</div>
+                <div class="stat-value" id="dash-human-approvals">--</div>
                 <div class="stat-change negative">
-                  <i class="fa-solid fa-triangle-exclamation"></i> 3 breaching
-                  SLA
+                  <i class="fa-solid fa-triangle-exclamation"></i> Guardrail sign-off
                 </div>
               </div>
 
               <div class="stat-card">
                 <div class="stat-header">
-                  <span class="stat-title">Fraud Alerts</span>
+                  <span class="stat-title">High-Risk Customers</span>
                   <div class="stat-icon">
                     <i class="fa-solid fa-shield-cat"></i>
                   </div>
                 </div>
-                <div class="stat-value">17</div>
+                <div class="stat-value" id="dash-fraud-alerts">--</div>
                 <div class="stat-change negative">
-                  <i class="fa-solid fa-arrow-up"></i> +2 last hour
+                  <i class="fa-solid fa-radar"></i> Monitored accounts
                 </div>
               </div>
 
@@ -516,22 +531,22 @@
                   <span class="stat-title">Avg AI Confidence</span>
                   <div class="stat-icon"><i class="fa-solid fa-brain"></i></div>
                 </div>
-                <div class="stat-value">93.4%</div>
+                <div class="stat-value" id="dash-avg-confidence">--</div>
                 <div class="stat-change positive">
-                  <i class="fa-solid fa-arrow-up"></i> +1.1 pts
+                  <i class="fa-solid fa-check"></i> Calibrated score
                 </div>
               </div>
 
               <div class="stat-card">
                 <div class="stat-header">
-                  <span class="stat-title">Avg Resolution Time</span>
+                  <span class="stat-title">Avg Step Latency</span>
                   <div class="stat-icon">
                     <i class="fa-solid fa-stopwatch"></i>
                   </div>
                 </div>
-                <div class="stat-value">3m 42s</div>
+                <div class="stat-value" id="dash-avg-runtime">--</div>
                 <div class="stat-change positive">
-                  <i class="fa-solid fa-arrow-down"></i> -38s
+                  <i class="fa-solid fa-gauge"></i> Per-agent average
                 </div>
               </div>
 
@@ -542,8 +557,8 @@
                     <i class="fa-solid fa-book-bookmark"></i>
                   </div>
                 </div>
-                <div class="stat-value">1,284</div>
-                <div class="stat-change neutral">12 re-indexed</div>
+                <div class="stat-value" id="dash-kb-count">--</div>
+                <div class="stat-change neutral">RAG governed corpus</div>
               </div>
 
               <div class="stat-card">
@@ -553,8 +568,8 @@
                     <i class="fa-solid fa-list-check"></i>
                   </div>
                 </div>
-                <div class="stat-value">48,902</div>
-                <div class="stat-change neutral">Last 30 days</div>
+                <div class="stat-value" id="dash-audit-count">--</div>
+                <div class="stat-change neutral">SHA-256 sealed records</div>
               </div>
             </div>
 
@@ -655,19 +670,23 @@
               <div>
                 <div class="section-title">Incoming Investigation Queue</div>
                 <div class="section-desc">
-                  Dispute tokens routed from digital channels, contact centre
-                  and the enterprise risk engine. Activate a token to dispatch
-                  the eight-agent investigation mesh.
+                  Dispute tokens stored in the backend queue. Activate any token
+                  to execute the live 9-agent pipeline, or raise a brand-new
+                  dispute case.
                 </div>
               </div>
-              <button
-                class="btn btn-activate-all"
-                id="btn-activate-all"
-                onclick="activateAllTokens()"
-              >
-                <i class="fa-solid fa-bolt-lightning"></i> Activate All Tokens
-                (8)
-              </button>
+              <div style="display: flex; gap: 10px">
+                <button class="btn btn-primary btn-sm" onclick="openNewTokenModal()">
+                  <i class="fa-solid fa-plus"></i> Raise New Dispute
+                </button>
+                <button
+                  class="btn btn-activate-all"
+                  id="btn-activate-all"
+                  onclick="activateAllTokens()"
+                >
+                  <i class="fa-solid fa-bolt-lightning"></i> Run Pending Queue
+                </button>
+              </div>
             </div>
 
             <div
@@ -676,40 +695,40 @@
             >
               <div class="stat-card">
                 <div class="stat-header">
-                  <span class="stat-title">In Queue</span
+                  <span class="stat-title">Pending Queue</span
                   ><i class="fa-solid fa-list text-cyan"></i>
                 </div>
-                <div class="stat-value">8</div>
-                <div class="stat-change neutral">SLA 30m</div>
+                <div class="stat-value" id="tok-stat-queue">--</div>
+                <div class="stat-change neutral">Awaiting AI triage</div>
               </div>
               <div class="stat-card">
                 <div class="stat-header">
-                  <span class="stat-title">Critical</span
+                  <span class="stat-title">High / Critical</span
                   ><i class="fa-solid fa-triangle-exclamation text-danger"></i>
                 </div>
-                <div class="stat-value">3</div>
-                <div class="stat-change negative">Escalation path armed</div>
+                <div class="stat-value" id="tok-stat-critical">--</div>
+                <div class="stat-change negative">Priority escalation</div>
               </div>
               <div class="stat-card">
                 <div class="stat-header">
-                  <span class="stat-title">Oldest Token</span
+                  <span class="stat-title">Latest Token</span
                   ><i class="fa-solid fa-hourglass-half text-warning"></i>
                 </div>
-                <div class="stat-value">18m</div>
-                <div class="stat-change neutral">TKN-90341</div>
+                <div class="stat-value" id="tok-stat-latest" style="font-size: 1.25rem">--</div>
+                <div class="stat-change neutral">Active queue head</div>
               </div>
               <div class="stat-card">
                 <div class="stat-header">
-                  <span class="stat-title">Mesh Capacity</span
+                  <span class="stat-title">Total Tokens</span
                   ><i class="fa-solid fa-server text-success"></i>
                 </div>
-                <div class="stat-value">72%</div>
-                <div class="stat-change positive">12 concurrent slots</div>
+                <div class="stat-value" id="tok-stat-total">--</div>
+                <div class="stat-change positive">9-agent mesh ready</div>
               </div>
             </div>
 
             <div class="section-header" style="margin-top: 10px">
-              <div class="section-title">Queued Tokens (8 of 8)</div>
+              <div class="section-title" id="tokens-queue-heading">Investigation Tokens</div>
             </div>
 
             <div class="token-cards-grid" id="token-cards-container">
@@ -738,36 +757,22 @@
                     class="badge badge-cyan"
                     style="font-size: 0.9rem; padding: 6px 12px"
                     id="inv-token-badge"
-                    >Token TKN-90341</span
+                    >Token --</span
                   >
                   <span
                     style="font-size: 0.85rem; color: var(--text-muted)"
                     id="inv-token-title"
-                    >Unauthorized Transaction raised by Rhea Kapoor for
-                    ₹48,250.00</span
+                    >Select a dispute token to inspect or execute the 9-agent pipeline.</span
                   >
                 </div>
                 <div style="display: flex; align-items: center; gap: 10px">
                   <select
                     id="select-active-token"
                     class="form-control"
-                    style="width: auto; padding: 6px 12px"
-                  >
-                    <option value="TKN-90341">
-                      TKN-90341 (Rhea Kapoor - ₹48,250)
-                    </option>
-                    <option value="TKN-90342">
-                      TKN-90342 (Devansh Rao - ₹12,400)
-                    </option>
-                    <option value="TKN-90343">
-                      TKN-90343 (Meera Iyer - ₹5,800)
-                    </option>
-                    <option value="TKN-90344">
-                      TKN-90344 (Kabir Sethi - ₹95,000)
-                    </option>
-                  </select>
+                    style="width: auto; max-width: 320px; padding: 6px 12px"
+                  ></select>
                   <button class="btn btn-primary btn-sm" id="btn-run-mesh">
-                    <i class="fa-solid fa-play"></i> Dispatch Agent Mesh
+                    <i class="fa-solid fa-play"></i> Dispatch 9-Agent Mesh
                   </button>
                 </div>
               </div>
@@ -780,150 +785,64 @@
                 <div class="panel-card">
                   <div class="panel-card-title">
                     <span>Customer Summary</span>
-                    <span class="badge badge-purple">Priority Banking</span>
+                    <span class="badge badge-purple" id="inv-cust-risk">LOW RISK</span>
                   </div>
                   <div class="detail-row">
                     <span class="detail-label">Customer</span
-                    ><span class="detail-value" id="inv-cust-name"
-                      >Rhea Kapoor</span
-                    >
+                    ><span class="detail-value" id="inv-cust-name">--</span>
                   </div>
                   <div class="detail-row">
                     <span class="detail-label">Customer ID</span
-                    ><span class="detail-value" id="inv-cust-id"
-                      >CUS-118342</span
-                    >
+                    ><span class="detail-value" id="inv-cust-id">--</span>
                   </div>
                   <div class="detail-row">
-                    <span class="detail-label">Relationship</span
-                    ><span class="detail-value">6 years 4 months</span>
+                    <span class="detail-label">Account</span
+                    ><span class="detail-value" id="inv-cust-acct">--</span>
                   </div>
                   <div class="detail-row">
-                    <span class="detail-label">KYC Status</span
-                    ><span class="detail-value text-success"
-                      >Verified — Full KYC</span
-                    >
+                    <span class="detail-label">Customer Since</span
+                    ><span class="detail-value" id="inv-cust-since">--</span>
                   </div>
                   <div class="detail-row">
-                    <span class="detail-label">Risk Score</span
-                    ><span class="detail-value">Low (12/100)</span>
-                  </div>
-                  <div class="detail-row">
-                    <span class="detail-label">Lifetime Value</span
-                    ><span class="detail-value">₹18.4L</span>
-                  </div>
-                  <div class="detail-row">
-                    <span class="detail-label">Home Branch</span
-                    ><span class="detail-value">Mumbai · BKC</span>
+                    <span class="detail-label">Email</span
+                    ><span class="detail-value" id="inv-cust-email">--</span>
                   </div>
                 </div>
 
                 <!-- Payment Details -->
                 <div class="panel-card">
-                  <div class="panel-card-title">Payment & Fraud Context</div>
+                  <div class="panel-card-title">Dispute & Fraud Context</div>
                   <div class="detail-row">
-                    <span class="detail-label">Instrument</span
-                    ><span class="detail-value">Visa Platinum ···· 4821</span>
+                    <span class="detail-label">Dispute Amount</span
+                    ><span class="detail-value text-cyan" id="inv-pay-amount">--</span>
                   </div>
                   <div class="detail-row">
-                    <span class="detail-label">Auth Mode</span
-                    ><span class="detail-value text-warning"
-                      >3DS challenge not presented</span
-                    >
+                    <span class="detail-label">Issue Type</span
+                    ><span class="detail-value" id="inv-pay-type">--</span>
                   </div>
                   <div class="detail-row">
-                    <span class="detail-label">Settlement</span
-                    ><span class="detail-value">Cross-border · USD 578.40</span>
+                    <span class="detail-label">Latest Merchant</span
+                    ><span class="detail-value" id="inv-pay-merchant">--</span>
                   </div>
                   <div class="detail-row">
-                    <span class="detail-label">Acquirer</span
-                    ><span class="detail-value"
-                      >GLOBAL-DIGITAL-SVC (MCC 5817)</span
-                    >
+                    <span class="detail-label">Latest Txn</span
+                    ><span class="detail-value" id="inv-pay-txn">--</span>
                   </div>
                   <div class="detail-row">
-                    <span class="detail-label">Prior Fraud</span
-                    ><span class="detail-value">0 events</span>
+                    <span class="detail-label">Shadow Fraud Score</span
+                    ><span class="detail-value" id="inv-pay-fraud">--</span>
                   </div>
                   <div class="detail-row">
-                    <span class="detail-label">Device Trust</span
-                    ><span class="detail-value"
-                      >Known device · roaming session</span
-                    >
+                    <span class="detail-label">Zero-Trust Check</span
+                    ><span class="detail-value" id="inv-pay-zt">--</span>
                   </div>
                 </div>
 
-                <!-- Attachments -->
+                <!-- Zero-Knowledge Privacy Preview -->
                 <div class="panel-card">
-                  <div class="panel-card-title">Evidence Attachments (4)</div>
-                  <div
-                    style="
-                      display: flex;
-                      flex-direction: column;
-                      gap: 8px;
-                      font-size: 0.78rem;
-                    "
-                  >
-                    <a
-                      href="#"
-                      class="detail-row"
-                      style="text-decoration: none"
-                    >
-                      <span class="detail-label"
-                        ><i class="fa-regular fa-file-pdf text-danger"></i>
-                        Dispute_declaration.pdf</span
-                      >
-                      <span
-                        class="detail-value"
-                        style="font-size: 0.72rem; color: var(--text-muted)"
-                        >Open</span
-                      >
-                    </a>
-                    <a
-                      href="#"
-                      class="detail-row"
-                      style="text-decoration: none"
-                    >
-                      <span class="detail-label"
-                        ><i class="fa-regular fa-file-image text-purple"></i>
-                        Merchant_receipt.png</span
-                      >
-                      <span
-                        class="detail-value"
-                        style="font-size: 0.72rem; color: var(--text-muted)"
-                        >Open</span
-                      >
-                    </a>
-                    <a
-                      href="#"
-                      class="detail-row"
-                      style="text-decoration: none"
-                    >
-                      <span class="detail-label"
-                        ><i class="fa-regular fa-file-code text-warning"></i>
-                        Device_log_export.csv</span
-                      >
-                      <span
-                        class="detail-value"
-                        style="font-size: 0.72rem; color: var(--text-muted)"
-                        >Open</span
-                      >
-                    </a>
-                    <a
-                      href="#"
-                      class="detail-row"
-                      style="text-decoration: none"
-                    >
-                      <span class="detail-label"
-                        ><i class="fa-regular fa-file-lines text-success"></i>
-                        Call_transcript.txt</span
-                      >
-                      <span
-                        class="detail-value"
-                        style="font-size: 0.72rem; color: var(--text-muted)"
-                        >Open</span
-                      >
-                    </a>
+                  <div class="panel-card-title">Zero-Knowledge PII Vault</div>
+                  <div id="inv-privacy-panel" style="font-size: 0.78rem; color: var(--text-muted); line-height: 1.5">
+                    Run the pipeline to inspect deterministic PII tokenization mappings.
                   </div>
                 </div>
               </div>
@@ -945,6 +864,7 @@
                     >
                   </div>
                   <div
+                    id="inv-rag-container"
                     style="
                       display: grid;
                       grid-template-columns: repeat(2, 1fr);
@@ -952,54 +872,8 @@
                       font-size: 0.78rem;
                     "
                   >
-                    <div
-                      style="
-                        background: rgba(255, 255, 255, 0.03);
-                        padding: 10px;
-                        border-radius: 8px;
-                        border: 1px solid var(--border-color);
-                      "
-                    >
-                      <div
-                        style="
-                          display: flex;
-                          justify-content: space-between;
-                          font-weight: 700;
-                          margin-bottom: 4px;
-                        "
-                      >
-                        <span class="text-cyan">Refund Policy v9.2.pdf</span>
-                        <span class="badge badge-success">0.94 relevance</span>
-                      </div>
-                      <div style="color: var(--text-dim)">
-                        §4.2 Electronic Reversals — 10 days credit window for
-                        unauthorized cases without negligence.
-                      </div>
-                    </div>
-
-                    <div
-                      style="
-                        background: rgba(255, 255, 255, 0.03);
-                        padding: 10px;
-                        border-radius: 8px;
-                        border: 1px solid var(--border-color);
-                      "
-                    >
-                      <div
-                        style="
-                          display: flex;
-                          justify-content: space-between;
-                          font-weight: 700;
-                          margin-bottom: 4px;
-                        "
-                      >
-                        <span class="text-cyan">RBI Master Direction</span>
-                        <span class="badge badge-success">0.91 relevance</span>
-                      </div>
-                      <div style="color: var(--text-dim)">
-                        Clause 9(c) Customer Zero-Liability on third-party
-                        digital breach reported within 3 days.
-                      </div>
+                    <div style="color: var(--text-dim)">
+                      Retrieved policy chunks will appear here when Agent 2 completes.
                     </div>
                   </div>
                 </div>
@@ -1009,10 +883,10 @@
                   <div class="panel-card-title">
                     <span
                       ><i class="fa-solid fa-diagram-project"></i> Live AI Agent
-                      Mesh Execution (8 Agents)</span
+                      Mesh Execution (9 Agents)</span
                     >
                     <span id="mesh-exec-status" class="badge badge-cyan"
-                      >Autonomous Risk Mesh v4 · Active</span
+                      >Autonomous Risk Mesh · Ready</span
                     >
                   </div>
 
@@ -1027,8 +901,8 @@
                     <div class="section-title">
                       Final Decision & Guardrail Sign-off
                     </div>
-                    <div class="badge badge-warning">
-                      Pending Operations Manager Approval
+                    <div class="badge badge-cyan" id="inv-decision-badge">
+                      Pending Execution
                     </div>
                   </div>
 
@@ -1042,6 +916,7 @@
                     "
                   >
                     <div
+                      id="inv-decision-title"
                       style="
                         font-weight: 700;
                         font-size: 0.95rem;
@@ -1049,29 +924,35 @@
                         margin-bottom: 6px;
                       "
                     >
-                      Recommendation: Full Reversal of ₹48,250.00
+                      Awaiting 9-Agent Pipeline Execution
                     </div>
                     <p
+                      id="inv-decision-desc"
                       style="
                         font-size: 0.82rem;
                         color: var(--text-muted);
-                        line-height: 1.4;
+                        line-height: 1.45;
                       "
                     >
-                      Third-party breach at cross-border merchant with no 3DS
-                      challenge presented. Customer notified within 3 days; no
-                      negligence established. Amounts over ₹25,000 auto-ceiling
-                      require Manager Authorization.
+                      Click "Dispatch 9-Agent Mesh" to run live Multi-LLM reasoning, Zero-Trust adversarial validation, Shadow Simulation, PII tokenization, Policy Guardrails, and SHA-256 audit commit.
                     </p>
+                    <div
+                      id="inv-audit-hash-line"
+                      style="
+                        margin-top: 10px;
+                        font-family: var(--font-mono);
+                        font-size: 0.72rem;
+                        color: var(--text-dim);
+                      "
+                    ></div>
                   </div>
 
                   <div style="display: flex; gap: 12px">
                     <button class="btn btn-success" id="btn-request-approval">
-                      <i class="fa-solid fa-signature"></i> Request Manager
-                      Sign-off
+                      <i class="fa-solid fa-signature"></i> Review / Approval Queue
                     </button>
                     <button class="btn btn-secondary" id="btn-export-report">
-                      <i class="fa-solid fa-file-pdf"></i> Export Case Report
+                      <i class="fa-solid fa-file-pdf"></i> View Signed Report
                     </button>
                   </div>
                 </div>
@@ -1101,39 +982,39 @@
                   <span class="stat-title">Awaiting Review</span
                   ><i class="fa-solid fa-clock text-warning"></i>
                 </div>
-                <div class="stat-value">6</div>
-                <div class="stat-change neutral">Median wait 11m</div>
+                <div class="stat-value" id="appr-stat-pending">--</div>
+                <div class="stat-change neutral">Requires 4-eyes sign-off</div>
               </div>
               <div class="stat-card">
                 <div class="stat-header">
-                  <span class="stat-title">Breaching SLA</span
+                  <span class="stat-title">Over ₹25k Ceiling</span
                   ><i class="fa-solid fa-fire text-danger"></i>
                 </div>
-                <div class="stat-value">3</div>
-                <div class="stat-change negative">Escalate within 12m</div>
+                <div class="stat-value" id="appr-stat-highval">--</div>
+                <div class="stat-change negative">Policy threshold escalated</div>
               </div>
               <div class="stat-card">
                 <div class="stat-header">
-                  <span class="stat-title">Approved Today</span
+                  <span class="stat-title">Officer Approved</span
                   ><i class="fa-solid fa-check-double text-success"></i>
                 </div>
-                <div class="stat-value">41</div>
-                <div class="stat-change positive">94% aligned with AI</div>
+                <div class="stat-value" id="appr-stat-approved">--</div>
+                <div class="stat-change positive">Audit signed</div>
               </div>
               <div class="stat-card">
                 <div class="stat-header">
-                  <span class="stat-title">Override Rate</span
+                  <span class="stat-title">Rejected Claims</span
                   ><i class="fa-solid fa-code-compare text-purple"></i>
                 </div>
-                <div class="stat-value">7.6%</div>
-                <div class="stat-change positive">-1.2 pts week on week</div>
+                <div class="stat-value" id="appr-stat-rejected">--</div>
+                <div class="stat-change neutral">Blocked or declined</div>
               </div>
             </div>
 
             <div class="table-card">
               <div class="section-header">
-                <div class="section-title">
-                  Enterprise Approval Queue (6 Pending)
+                <div class="section-title" id="approvals-queue-heading">
+                  Enterprise Approval Queue
                 </div>
               </div>
 
@@ -1171,24 +1052,31 @@
 
             <div class="table-card">
               <div class="section-header">
-                <div style="display: flex; gap: 10px">
+                <div style="display: flex; gap: 10px; flex-wrap: wrap">
                   <button
                     class="btn btn-secondary btn-sm case-filter-btn active"
                     data-filter="all"
+                    id="filter-all-cases"
                   >
-                    All Cases (8)
+                    All Cases
                   </button>
                   <button
                     class="btn btn-secondary btn-sm case-filter-btn"
                     data-filter="autonomous"
                   >
-                    Autonomous Reversals
+                    Autonomous (AI)
                   </button>
                   <button
                     class="btn btn-secondary btn-sm case-filter-btn"
                     data-filter="manager"
                   >
                     Manager Approved
+                  </button>
+                  <button
+                    class="btn btn-secondary btn-sm case-filter-btn"
+                    data-filter="human_pending"
+                  >
+                    Pending Approval
                   </button>
                   <button
                     class="btn btn-secondary btn-sm case-filter-btn"
@@ -1259,11 +1147,11 @@
             >
               <div class="stat-card">
                 <div class="stat-header">
-                  <span class="stat-title">Engine</span
+                  <span class="stat-title">Vector Engine</span
                   ><i class="fa-solid fa-server text-cyan"></i>
                 </div>
-                <div class="stat-value" style="font-size: 1.2rem">
-                  pgvector HNSW
+                <div class="stat-value" id="kb-stat-engine" style="font-size: 1.05rem">
+                  Chroma / Cosine Index
                 </div>
                 <div class="stat-change neutral">Cosine similarity</div>
               </div>
@@ -1272,28 +1160,49 @@
                   <span class="stat-title">Indexed Vectors</span
                   ><i class="fa-solid fa-cubes text-purple"></i>
                 </div>
-                <div class="stat-value" style="font-size: 1.4rem">
-                  2,146,908
+                <div class="stat-value" id="kb-stat-vectors" style="font-size: 1.4rem">
+                  --
                 </div>
-                <div class="stat-change positive">100% synced</div>
+                <div class="stat-change positive">Synced with corpus</div>
               </div>
               <div class="stat-card">
                 <div class="stat-header">
                   <span class="stat-title">Embedding Model</span
                   ><i class="fa-solid fa-microchip text-warning"></i>
                 </div>
-                <div class="stat-value" style="font-size: 1.1rem">
-                  gemini-embedding-001
+                <div class="stat-value" id="kb-stat-model" style="font-size: 0.95rem">
+                  all-MiniLM / Hash-384d
                 </div>
-                <div class="stat-change neutral">3072d vectors</div>
+                <div class="stat-change neutral">384d dense vectors</div>
               </div>
               <div class="stat-card">
                 <div class="stat-header">
-                  <span class="stat-title">Index Latency</span
+                  <span class="stat-title">Policy Documents</span
                   ><i class="fa-solid fa-bolt text-success"></i>
                 </div>
-                <div class="stat-value">41 ms</div>
-                <div class="stat-change positive">p95 response</div>
+                <div class="stat-value" id="kb-stat-docs">--</div>
+                <div class="stat-change positive">PDF / DOCX / TXT</div>
+              </div>
+            </div>
+
+            <div class="panel-card" style="margin-bottom: 20px">
+              <div class="panel-card-title">
+                <span><i class="fa-solid fa-magnifying-glass text-cyan"></i> Live Semantic Policy Search</span>
+                <span class="badge badge-cyan">Top-K Vector Retrieval</span>
+              </div>
+              <div style="display: flex; gap: 10px; margin-bottom: 12px">
+                <input
+                  type="text"
+                  id="kb-search-input"
+                  class="form-control"
+                  placeholder="Query enterprise policies (e.g., 'double charge 25000 limit' or 'zero liability 3 days')..."
+                />
+                <button class="btn btn-primary btn-sm" id="btn-kb-search" style="white-space: nowrap">
+                  <i class="fa-solid fa-magnifying-glass"></i> Search RAG
+                </button>
+              </div>
+              <div id="kb-search-results" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; font-size: 0.78rem; color: var(--text-dim)">
+                Enter a policy query above to test live vector similarity retrieval.
               </div>
             </div>
 
@@ -1550,52 +1459,57 @@
             <div class="panel-card" style="margin-bottom: 24px">
               <div class="panel-card-title">
                 <span
-                  ><i class="fa-solid fa-diagram-next text-purple"></i> 8-Agent
+                  ><i class="fa-solid fa-diagram-next text-purple"></i> 9-Agent
                   Mesh Execution Pipeline Funnel & Latency</span
                 >
-                <span class="badge badge-purple">Total Mesh Time: 10.1s</span>
+                <span class="badge badge-purple" id="analytics-total-runtime">Total Mesh Time: --</span>
               </div>
 
-              <div class="pipeline-funnel-grid">
+              <div class="pipeline-funnel-grid" style="grid-template-columns: repeat(auto-fit, minmax(110px, 1fr))">
                 <div class="funnel-step">
                   <div class="funnel-step-name">1. Intake</div>
                   <div class="funnel-step-val">100% Vol</div>
-                  <div class="funnel-step-sub">0.9s avg</div>
+                  <div class="funnel-step-sub" id="funnel-time-1">--</div>
                 </div>
                 <div class="funnel-step">
-                  <div class="funnel-step-name">2. RAG Retrieval</div>
+                  <div class="funnel-step-name">2. RAG Context</div>
                   <div class="funnel-step-val">100% Vol</div>
-                  <div class="funnel-step-sub">1.5s avg</div>
+                  <div class="funnel-step-sub" id="funnel-time-2">--</div>
                 </div>
                 <div class="funnel-step">
                   <div class="funnel-step-name">3. Decision</div>
                   <div class="funnel-step-val">100% Vol</div>
-                  <div class="funnel-step-sub">2.1s avg</div>
+                  <div class="funnel-step-sub" id="funnel-time-3">--</div>
                 </div>
                 <div class="funnel-step highlight">
                   <div class="funnel-step-name">4. Zero Trust</div>
-                  <div class="funnel-step-val">92% Direct</div>
-                  <div class="funnel-step-sub">8% Revise</div>
+                  <div class="funnel-step-val">Adversarial</div>
+                  <div class="funnel-step-sub" id="funnel-time-4">--</div>
                 </div>
                 <div class="funnel-step">
                   <div class="funnel-step-name">5. Simulation</div>
                   <div class="funnel-step-val">100% Vol</div>
-                  <div class="funnel-step-sub">1.7s avg</div>
+                  <div class="funnel-step-sub" id="funnel-time-5">--</div>
                 </div>
                 <div class="funnel-step">
                   <div class="funnel-step-name">6. Privacy Vault</div>
-                  <div class="funnel-step-val">100% Vol</div>
-                  <div class="funnel-step-sub">0.7s avg</div>
+                  <div class="funnel-step-val">100% PII</div>
+                  <div class="funnel-step-sub" id="funnel-time-6">--</div>
                 </div>
                 <div class="funnel-step highlight">
                   <div class="funnel-step-name">7. Guardrail</div>
-                  <div class="funnel-step-val">84% Auto</div>
-                  <div class="funnel-step-sub">16% Held</div>
+                  <div class="funnel-step-val">RBI Ceiling</div>
+                  <div class="funnel-step-sub" id="funnel-time-7">--</div>
                 </div>
                 <div class="funnel-step">
                   <div class="funnel-step-name">8. Execution</div>
-                  <div class="funnel-step-val">100% Commit</div>
-                  <div class="funnel-step-sub">0.9s avg</div>
+                  <div class="funnel-step-val">Auto/Human</div>
+                  <div class="funnel-step-sub" id="funnel-time-8">--</div>
+                </div>
+                <div class="funnel-step">
+                  <div class="funnel-step-name">9. Audit</div>
+                  <div class="funnel-step-val">SHA-256</div>
+                  <div class="funnel-step-sub" id="funnel-time-9">--</div>
                 </div>
               </div>
             </div>
@@ -1808,7 +1722,7 @@
               <!-- Agent Toggles -->
               <div class="panel-card">
                 <div class="panel-card-title">
-                  Agent Mesh Controls (8 Stages)
+                  Agent Mesh Controls (9 Stages)
                 </div>
                 <p
                   style="
@@ -2011,43 +1925,95 @@
                       ></span
                     ></label>
                   </div>
+
+                  <div
+                    style="
+                      display: flex;
+                      align-items: center;
+                      justify-content: space-between;
+                    "
+                  >
+                    <div>
+                      <div
+                        style="font-weight: 700; font-size: 0.85rem"
+                        class="text-cyan"
+                      >
+                        9. Cryptographic Audit
+                      </div>
+                      <div
+                        style="font-size: 0.72rem; color: var(--status-success)"
+                      >
+                        Mandatory SHA-256 trail
+                      </div>
+                    </div>
+                    <label class="switch"
+                      ><input type="checkbox" checked disabled /><span
+                        class="slider"
+                      ></span
+                    ></label>
+                  </div>
                 </div>
               </div>
 
               <!-- Model & Privacy Config -->
               <div class="panel-card">
-                <div class="panel-card-title">LLM & Privacy Vault Controls</div>
+                <div class="panel-card-title">Multi-LLM Gateway & Guardrail Controls</div>
+
+                <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px">
+                  <span class="badge badge-cyan" id="setting-nvidia-status">NVIDIA NIM: Checking...</span>
+                  <span class="badge badge-cyan" id="setting-groq-status">Groq Fallback: Checking...</span>
+                  <span class="badge badge-success" id="setting-fallback-status">Offline Rules Engine: Ready</span>
+                </div>
 
                 <div class="form-group">
-                  <label class="form-label">Primary LLM Model</label>
-                  <select class="form-control">
-                    <option selected>
-                      llama-3.3-70b-versatile (Fast Inference)
-                    </option>
-                    <option>gemini-1.5-pro (High Reasoning)</option>
-                    <option>
-                      claude-3-5-sonnet (Strict Policy Compliance)
-                    </option>
+                  <label class="form-label">Primary LLM Provider</label>
+                  <select class="form-control" id="setting-primary-provider">
+                    <option value="nvidia">NVIDIA NIM (Primary Tier 1)</option>
+                    <option value="groq">Groq Cloud (Ultra-Low Latency Tier 2)</option>
                   </select>
                 </div>
 
                 <div class="form-group">
-                  <label class="form-label">RAG Vector Distance Metric</label>
-                  <select class="form-control">
-                    <option selected>Cosine Similarity (Recommended)</option>
-                    <option>Euclidean L2</option>
-                    <option>Inner Product</option>
-                  </select>
-                </div>
-
-                <div class="form-group">
-                  <label class="form-label">Token Vault Region</label>
+                  <label class="form-label">NVIDIA NIM Model</label>
                   <input
                     type="text"
                     class="form-control"
-                    value="ap-south-1 (Mumbai Local Residency)"
-                    readonly
+                    id="setting-nvidia-model"
+                    value="nvidia/nemotron-3-ultra-550b-a55b"
                   />
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">Groq Fallback Model</label>
+                  <input
+                    type="text"
+                    class="form-control"
+                    id="setting-groq-model"
+                    value="openai/gpt-oss-120b"
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">Autonomous Approval Ceiling (INR)</label>
+                  <input
+                    type="number"
+                    class="form-control"
+                    id="setting-auto-limit"
+                    value="25000"
+                    min="0"
+                    step="500"
+                  />
+                </div>
+
+                <div class="form-group" style="display: flex; align-items: center; justify-content: space-between">
+                  <div>
+                    <div style="font-weight: 700; font-size: 0.84rem">Zero-Knowledge PII Tokenization</div>
+                    <div style="font-size: 0.72rem; color: var(--text-dim)">Redact PAN, phone, email & account before inference</div>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" id="setting-pii-shield" checked />
+                    <span class="slider"></span>
+                  </label>
                 </div>
 
                 <div
@@ -2066,6 +2032,79 @@
           </section>
         </div>
       </main>
+    </div>
+
+    <!-- New Dispute Investigation Modal -->
+    <div class="modal-overlay" id="new-token-modal">
+      <div class="modal-content" style="max-width: 640px">
+        <div class="modal-header">
+          <div>
+            <div class="modal-title">Raise New Dispute Investigation Token</div>
+            <div style="font-size: 0.78rem; color: var(--text-dim)">
+              Creates a database investigation record and dispatches the 9-agent pipeline live
+            </div>
+          </div>
+          <button class="modal-close">&times;</button>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="fillDisputePreset('auto')">
+            Preset: ₹12,000 Auto-Refund
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="fillDisputePreset('human')">
+            Preset: ₹55,000 Guardrail Hold
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="fillDisputePreset('injection')">
+            Preset: Prompt Injection Test
+          </button>
+        </div>
+        <form id="new-token-form">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px">
+            <div class="form-group">
+              <label class="form-label">Customer</label>
+              <select id="new-token-customer" class="form-control" required></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Dispute Amount (INR)</label>
+              <input type="number" id="new-token-amount" class="form-control" value="12000" min="1" required />
+            </div>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px">
+            <div class="form-group">
+              <label class="form-label">Issue Type</label>
+              <select id="new-token-type" class="form-control">
+                <option value="DOUBLE_CHARGE">DOUBLE_CHARGE</option>
+                <option value="UNAUTHORIZED_TRANSACTION">UNAUTHORIZED_TRANSACTION</option>
+                <option value="FAILED_TRANSFER">FAILED_TRANSFER</option>
+                <option value="FEE_DISPUTE">FEE_DISPUTE</option>
+                <option value="ACCOUNT_TAKEOVER">ACCOUNT_TAKEOVER</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Priority</label>
+              <select id="new-token-priority" class="form-control">
+                <option value="LOW">LOW</option>
+                <option value="MEDIUM" selected>MEDIUM</option>
+                <option value="HIGH">HIGH</option>
+                <option value="CRITICAL">CRITICAL</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Dispute Title</label>
+            <input type="text" id="new-token-title" class="form-control" value="Duplicate UPI Merchant Debit" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Customer Complaint Narrative</label>
+            <textarea id="new-token-desc" class="form-control" rows="3" required>I was charged twice at Amazon IN for ₹12,000. My PAN is ABCDE1234F and phone 9876543210. Please reverse the duplicate charge.</textarea>
+          </div>
+          <div style="display: flex; justify-content: flex-end; gap: 10px">
+            <button type="button" class="btn btn-secondary" onclick="closeModal('new-token-modal')">Cancel</button>
+            <button type="submit" class="btn btn-primary" id="btn-submit-new-token">
+              <i class="fa-solid fa-bolt"></i> Create & Run 9-Agent Mesh
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
 
     <!-- Approval Review Modal -->

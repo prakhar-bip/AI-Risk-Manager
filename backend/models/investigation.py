@@ -1,4 +1,4 @@
-from sqlalchemy import Column, String, Text, DateTime, ForeignKey, Enum as SQLEnum
+from sqlalchemy import Column, String, Text, Float, DateTime, ForeignKey, Enum as SQLEnum
 from sqlalchemy.orm import relationship
 from backend.database import Base, TimestampMixin
 from backend.models.enums import InvestigationIssueType, InvestigationPriority, InvestigationStatus
@@ -13,6 +13,8 @@ class Investigation(Base, TimestampMixin):
     customer_id = Column(String(36), ForeignKey("customers.customer_id"), nullable=False, index=True)
     title = Column(String(150), nullable=False)
     description = Column(Text, nullable=False)
+    dispute_amount = Column(Float, nullable=False, default=0.0)
+    currency = Column(String(10), nullable=False, default="INR")
     issue_type = Column(SQLEnum(InvestigationIssueType), nullable=False, default=InvestigationIssueType.DOUBLE_CHARGE)
     priority = Column(SQLEnum(InvestigationPriority), nullable=False, default=InvestigationPriority.MEDIUM)
     status = Column(SQLEnum(InvestigationStatus), nullable=False, default=InvestigationStatus.PENDING)
@@ -20,6 +22,7 @@ class Investigation(Base, TimestampMixin):
     current_agent = Column(String(80), nullable=True)
     decision_type = Column(String(50), nullable=True)
     final_decision = Column(String(80), nullable=True)
+    confidence = Column(Float, nullable=True)
     
     created_by = Column(String(36), ForeignKey("employees.employee_id"), nullable=False)
     completed_at = Column(DateTime, nullable=True)

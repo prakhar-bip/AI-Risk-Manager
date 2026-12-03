@@ -10,12 +10,17 @@ from backend.utils.deps import get_current_active_user
 from backend.services.document_service import DocumentUploadService
 from backend.rag.retrieval_service import KnowledgeRetrievalService
 from backend.repositories.document_repository import DocumentRepository
+from backend.models.document import DocumentChunk
 from backend.utils.response import api_response
 from backend.utils.exceptions import ResourceNotFoundException
 
 router = APIRouter(prefix="/knowledge", tags=["Knowledge Base & RAG Engine"])
 doc_service = DocumentUploadService()
-retrieval_service = KnowledgeRetrievalService()
+retrieval_service = KnowledgeRetrievalService(
+    search_service=None
+)
+# Share vector store instance across document upload & search
+retrieval_service.search_service.vector_store = doc_service.vector_store
 doc_repo = DocumentRepository()
 
 UPLOAD_DIR = os.path.join(os.getcwd(), "uploads")
@@ -67,6 +72,20 @@ def upload_document(
         raise HTTPException(status_code=500, detail=f"Failed to process document upload: {err}")
 
 
+@router.get("/stats")
+def get_knowledge_stats(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user)
+):
+    """Returns live RAG vector store engine telemetry and document/chunk counts."""
+    docs = doc_repo.list_documents(db)
+    info = doc_service.vector_store.get_engine_info()
+    total_chunks = sum(d.chunk_count for d in docs)
+    info["document_count"] = len(docs)
+    info["total_chunks"] = total_chunks
+    return api_response(data=info, message="Knowledge base stats retrieved successfully.", status_code=status.HTTP_200_OK)
+
+
 @router.get("/documents")
 def list_knowledge_documents(
     db: Session = Depends(get_db),
@@ -116,11 +135,27 @@ def reindex_knowledge_base(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_active_user)
 ):
-    """Reindexes all knowledge base documents into ChromaDB vector store."""
+    """Reindexes all knowledge base documents into the vector store."""
     docs = doc_repo.list_documents(db)
     reindexed_count = 0
     for doc in docs:
-        if os.path.exists(doc.file_path):
+        chunks_db = db.query(DocumentChunk).filter(DocumentChunk.document_id == doc.document_id).all()
+        if chunks_db:
+            chunks = [{"chunk_id": c.chunk_id, "chunk_text": c.chunk_text} for c in chunks_db]
+            metas = [
+                {
+                    "document_id": doc.document_id,
+                    "chunk_id": c.chunk_id,
+                    "title": doc.title,
+                    "filename": doc.filename,
+                    "category": doc.category,
+                    "page_number": c.page_number or 1
+                }
+                for c in chunks_db
+            ]
+            doc_service.vector_store.upsert_chunks(chunks=chunks, metadatas=metas)
+            reindexed_count += 1
+        elif doc.file_path and os.path.exists(doc.file_path):
             try:
                 doc_service.process_and_index_document(
                     db=db,
@@ -135,8 +170,8 @@ def reindex_knowledge_base(
                 pass
 
     return api_response(
-        data={"reindexed_documents": reindexed_count},
-        message=f"Reindexed {reindexed_count} knowledge documents into ChromaDB vector store.",
+        data={"reindexed_documents": reindexed_count, "indexed_vectors": doc_service.vector_store.count_vectors()},
+        message=f"Reindexed {reindexed_count} knowledge documents into vector store.",
         status_code=status.HTTP_200_OK
     )
 

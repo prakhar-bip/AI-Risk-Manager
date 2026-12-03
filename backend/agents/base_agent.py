@@ -32,16 +32,26 @@ class BaseAgent(ABC):
 
     def call_llm(self, user_prompt: str, response_model=None) -> Dict[str, Any]:
         """Calls Multi-LLM Gateway (NVIDIA NIM -> Groq -> Deterministic engine)."""
+        from backend.services.settings_service import SYSTEM_SETTINGS
+        models_cfg = SYSTEM_SETTINGS.get("models", {})
+        preferred_provider = models_cfg.get("primary_provider", llm_client.primary_provider)
+        selected_model = (
+            models_cfg.get("primary_model")
+            if preferred_provider == "nvidia"
+            else models_cfg.get("fallback_model")
+        ) or self.model
+
         res = llm_client.generate_json(
             system_prompt=self.system_prompt,
             user_prompt=user_prompt,
-            model=self.model,
+            model=selected_model,
             temperature=self.temperature,
-            max_tokens=self.max_tokens
+            max_tokens=self.max_tokens,
+            preferred_provider=preferred_provider
         )
         if res:
-            self.last_model_used = res.get("_meta_model", self.model)
-            self.last_provider_used = res.get("_meta_provider", "nvidia")
+            self.last_model_used = res.get("_meta_model", selected_model)
+            self.last_provider_used = res.get("_meta_provider", preferred_provider)
             return res
 
         self.last_model_used = "DeterministicFinancialRulesEngine"
@@ -77,6 +87,7 @@ class BaseAgent(ABC):
         try:
             used_model = getattr(self, "last_model_used", self.model)
             # 1. Update Agent Execution Logs
+            now_utc = datetime.now(timezone.utc).replace(tzinfo=None)
             exec_log = AgentExecutionLog(
                 investigation_id=context.investigation_id,
                 agent_name=self.name,
@@ -84,8 +95,8 @@ class BaseAgent(ABC):
                 execution_time=round(execution_time_ms / 1000.0, 3),
                 confidence=float(context.decision_recommendation.get("confidence", 1.0)),
                 model_used=used_model,
-                started_at=datetime.utcnow(),
-                completed_at=datetime.utcnow()
+                started_at=now_utc,
+                completed_at=now_utc
             )
             db.add(exec_log)
 
@@ -108,7 +119,7 @@ class BaseAgent(ABC):
                     inv.confidence = float(context.decision_recommendation.get("confidence", 0.9))
                 if self.name == "AuditAgent":
                     inv.status = context.status
-                    inv.updated_at = datetime.utcnow()
+                    inv.updated_at = now_utc
 
             # 4. Record Cryptographic Audit Trail
             input_summary = f"Investigation:{context.investigation_id}|Step:{self.step_number}"

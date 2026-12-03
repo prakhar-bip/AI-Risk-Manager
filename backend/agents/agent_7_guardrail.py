@@ -79,7 +79,13 @@ class PolicyGuardrailAgent(BaseAgent):
             violations.append("Dispute Amount exceeds high-value operations ceiling (>100,000 INR)")
             refund_policy_pass = False
 
-        auto_limit = getattr(settings, "AUTO_APPROVAL_THRESHOLD_INR", 25000.0)
+        from backend.services.settings_service import SYSTEM_SETTINGS
+        auto_limit = float(
+            SYSTEM_SETTINGS.get("thresholds", {}).get(
+                "auto_approval_limit_inr",
+                getattr(settings, "AUTO_APPROVAL_THRESHOLD_INR", 25000.0)
+            )
+        )
         if prompt_injection or fraud_risk >= 0.70:
             status = "BLOCK"
             reason = "Case BLOCKED due to high fraud risk markers or security violations."

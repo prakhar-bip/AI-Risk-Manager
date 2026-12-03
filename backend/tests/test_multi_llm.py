@@ -47,6 +47,8 @@ def test_multi_llm_fallback_chain_on_failure():
 
 def test_multi_llm_groq_failover_when_nvidia_times_out():
     client = MultiLLMClient()
+    client.nvidia_key = "nvapi-test-key"
+    client.groq_key = "gsk_test_key"
 
     def mock_call(base_url, api_key, model, *args, **kwargs):
         if "nvidia" in base_url:

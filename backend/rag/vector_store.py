@@ -1,3 +1,4 @@
+import json
 import os
 from typing import List, Dict, Any, Optional
 from backend.config import settings
@@ -8,15 +9,18 @@ logger = get_logger("riskmanager.rag.vector_store")
 
 
 class VectorStoreService:
-    """Manages ChromaDB vector store collection for policy and guideline documents."""
+    """Manages ChromaDB vector store or lightweight persistent cosine vector index."""
 
     def __init__(self):
         self.persist_dir = settings.CHROMA_PERSIST_DIR
+        self.index_file = os.path.join(self.persist_dir, "vector_index.json")
         self.embedding_service = EmbeddingService()
         self.client = None
         self.collection = None
         self._memory_store: List[Dict[str, Any]] = []
         self._init_chroma()
+        if self.collection is None:
+            self._load_disk_index()
 
     def _init_chroma(self):
         try:
@@ -29,12 +33,49 @@ class VectorStoreService:
             )
             logger.info("ChromaDB vector store collection initialized.")
         except Exception as e:
-            logger.warning(f"ChromaDB persistent client init warning ({e}). Running in-memory vector store mode.")
+            logger.info(f"ChromaDB unavailable ({e}). Using persistent lightweight cosine vector store.")
             self.client = None
             self.collection = None
 
+    def _load_disk_index(self) -> None:
+        if os.path.exists(self.index_file):
+            try:
+                with open(self.index_file, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+                if isinstance(data, list):
+                    self._memory_store = data
+            except Exception as e:
+                logger.warning(f"Failed loading local vector index ({e}). Starting fresh.")
+
+    def _save_disk_index(self) -> None:
+        try:
+            os.makedirs(self.persist_dir, exist_ok=True)
+            with open(self.index_file, "w", encoding="utf-8") as f:
+                json.dump(self._memory_store, f)
+        except Exception as e:
+            logger.warning(f"Failed saving local vector index: {e}")
+
+    def count_vectors(self) -> int:
+        if self.collection is not None:
+            try:
+                return int(self.collection.count())
+            except Exception:
+                pass
+        return len(self._memory_store)
+
+    def get_engine_info(self) -> Dict[str, Any]:
+        using_chroma = self.collection is not None
+        has_st = self.embedding_service._model is not None
+        return {
+            "vector_engine": "ChromaDB HNSW" if using_chroma else "Persistent Cosine Index",
+            "embedding_engine": settings.EMBEDDING_MODEL_NAME if has_st else "SemanticHash-384d (Zero-Overhead)",
+            "dimensions": 384,
+            "indexed_vectors": self.count_vectors(),
+            "similarity_metric": "Cosine Similarity"
+        }
+
     def upsert_chunks(self, chunks: List[Dict[str, Any]], metadatas: List[Dict[str, Any]]) -> List[str]:
-        """Inserts chunk embeddings and metadata into ChromaDB vector store."""
+        """Inserts or updates chunk embeddings and metadata into vector store."""
         if not chunks:
             return []
 
@@ -44,7 +85,7 @@ class VectorStoreService:
 
         if self.collection is not None:
             try:
-                self.collection.add(
+                self.collection.upsert(
                     ids=ids,
                     embeddings=embeddings,
                     documents=texts,
@@ -55,26 +96,63 @@ class VectorStoreService:
             except Exception as e:
                 logger.error(f"ChromaDB upsert error: {e}")
 
-        # Fallback memory store
-        for i, chunk in enumerate(chunks):
-            self._memory_store.append({
+        # Persistent lightweight vector store (deduplicated by chunk ID)
+        existing_by_id = {item["id"]: idx for idx, item in enumerate(self._memory_store)}
+        for i in range(len(chunks)):
+            entry = {
                 "id": ids[i],
                 "text": texts[i],
                 "metadata": metadatas[i],
                 "embedding": embeddings[i]
-            })
-        logger.info(f"Upserted {len(chunks)} chunks into fallback memory vector store.")
+            }
+            if ids[i] in existing_by_id:
+                self._memory_store[existing_by_id[ids[i]]] = entry
+            else:
+                existing_by_id[ids[i]] = len(self._memory_store)
+                self._memory_store.append(entry)
+        self._save_disk_index()
+        logger.info(f"Upserted {len(chunks)} chunks into persistent cosine vector store.")
         return ids
 
+    def add_documents(self, chunks: List[Dict[str, Any]]) -> bool:
+        """Backward-compatible wrapper for DocumentLoaderService chunks."""
+        if not chunks:
+            return False
+        formatted = []
+        metas = []
+        for c in chunks:
+            formatted.append({
+                "chunk_id": c.get("chunk_id"),
+                "chunk_text": c.get("content") or c.get("chunk_text", "")
+            })
+            metas.append(c.get("metadata", {}))
+        return len(self.upsert_chunks(formatted, metas)) > 0
+
+    def query(self, query_text: str, top_k: int = 5) -> List[Dict[str, Any]]:
+        """Backward-compatible wrapper returning normalized search results."""
+        hits = self.search_similar(query_text=query_text, top_k=top_k)
+        return [
+            {
+                "document_id": h.get("metadata", {}).get("document_id", h.get("chunk_id", "")),
+                "content": h.get("chunk_text", ""),
+                "metadata": h.get("metadata", {}),
+                "score": h.get("similarity_score", 0.0)
+            }
+            for h in hits
+        ]
+
     def search_similar(self, query_text: str, top_k: int = 5) -> List[Dict[str, Any]]:
-        """Queries ChromaDB or fallback store and returns top K matches with similarity scores."""
+        """Queries ChromaDB or persistent cosine store and returns top K matches."""
         query_embedding = self.embedding_service.embed_query(query_text)
 
         if self.collection is not None:
             try:
+                count = self.collection.count()
+                if count == 0:
+                    return []
                 results = self.collection.query(
                     query_embeddings=[query_embedding],
-                    n_results=top_k
+                    n_results=min(top_k, count)
                 )
                 formatted = []
                 if results and "documents" in results and results["documents"]:
@@ -94,7 +172,11 @@ class VectorStoreService:
                         })
                 return formatted
             except Exception as e:
-                logger.error(f"ChromaDB search failed ({e}). Falling back to memory similarity search.")
+                logger.error(f"ChromaDB search failed ({e}). Falling back to cosine similarity search.")
+
+        # Reload disk index if empty (e.g., seeded by another process)
+        if not self._memory_store:
+            self._load_disk_index()
 
         # In-memory cosine similarity calculation
         results = []
@@ -104,7 +186,7 @@ class VectorStoreService:
                 "chunk_id": item["id"],
                 "chunk_text": item["text"],
                 "metadata": item["metadata"],
-                "similarity_score": round(score, 4)
+                "similarity_score": round(max(0.0, score), 4)
             })
         results.sort(key=lambda x: x["similarity_score"], reverse=True)
         return results[:top_k]

@@ -130,12 +130,13 @@ Every agent execution step generates a verifiable SHA-256 digest linked to prior
 
 | Layer | Technologies |
 | :--- | :--- |
-| **Backend Framework** | FastAPI (Async), Python 3.12+, Uvicorn |
-| **Multi-LLM Engine** | NVIDIA NIM API (`nemotron-3-ultra-550b`), Groq Cloud (`gpt-oss-120b`) |
-| **Data & ORM** | SQLAlchemy 2.0, SQLite / MySQL, aiosqlite, Pydantic v2 |
-| **RAG & Vector Database** | ChromaDB, SentenceTransformers (`all-MiniLM-L6-v2`), LangChain |
-| **Frontend Platform** | Single-Page Application (HTML5, Vanilla Design System, ES6+ JS, Chart.js) |
-| **DevOps & Containerization** | Docker, Docker Compose, GitHub Actions CI/CD |
+| **Backend Framework** | FastAPI (Async REST API + Static SPA Host), Python 3.12+, Uvicorn |
+| **Multi-LLM Engine** | NVIDIA NIM API (`nemotron-3-ultra-550b`), Groq Cloud (`gpt-oss-120b`), Deterministic Rule Engine |
+| **Data & ORM** | SQLAlchemy 2.0, SQLite (WAL mode) / PostgreSQL (`psycopg2-binary`), Pydantic v2 |
+| **RAG & Vector Search** | Hybrid Vector Store (ChromaDB / Persistent Cosine Index), 384d Embeddings (SentenceTransformers / SemanticHash), `pypdf`, `python-docx` |
+| **Security & Compliance** | JWT (HS256), `bcrypt`, Zero-Knowledge PII Tokenization, SHA-256 Audit Chain, ReportLab PDF Export |
+| **Frontend Platform** | Single-Page Application (HTML5, CSS3 Dark Design System, Vanilla ES6+ JS, Chart.js) |
+| **DevOps & Free-Tier Cloud** | Docker, Docker Compose, Render (`render.yaml`), Hugging Face Spaces, GitHub Actions CI |
 
 ---
 
@@ -198,6 +199,16 @@ uvicorn backend.app:app --host 0.0.0.0 --port 8000 --reload
 
 ---
 
+## ☁️ Free-Tier Live Deployment
+
+Deploy this application live at zero cost on **Render**, **Hugging Face Spaces (16 GB RAM)**, or **Koyeb** — see the complete step-by-step guide in [DEPLOYMENT.md](DEPLOYMENT.md).
+
+- **1-Click Render Blueprint**: Uses [`render.yaml`](render.yaml) with lean [`requirements.txt`](requirements.txt) (~75 MB footprint, <120 MB RAM) and auto-seeded startup.
+- **Persistent Cloud DB (Optional)**: Plug in a free PostgreSQL URI from **Neon** or **Supabase** via `DATABASE_URL`.
+- **Zero-Key Demo Mode**: Runs 100% end-to-end immediately via the Tier-3 Deterministic Engine even before adding free **Groq** (`GROQ_API_KEY`) or **NVIDIA NIM** (`NVIDIA_API_KEY`) credentials.
+
+---
+
 ## 🐳 Docker Deployment
 
 Run the complete platform inside containers:
@@ -227,16 +238,19 @@ python -m pytest -p no:logfire backend/tests/ -v
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
 | `POST` | `/api/v1/auth/login` | Authenticate employee and issue JWT bearer token |
-| `GET` | `/api/v1/investigations` | Retrieve paginated queue of financial dispute tokens |
+| `GET` | `/api/v1/investigations` | Retrieve queue of financial dispute tokens |
+| `POST` | `/api/v1/investigations` | Raise a new dispute investigation token (with optional auto-run) |
 | `POST` | `/api/v1/investigations/start` | Trigger autonomous 9-agent mesh pipeline execution |
-| `GET` | `/api/v1/investigations/{id}` | Inspect investigation state, agent logs, and artifacts |
+| `GET` | `/api/v1/investigations/{id}` | Inspect live investigation state, agent logs, and artifacts |
 | `GET` | `/api/v1/dashboard` | Real-time operational metrics and workload statistics |
 | `GET` | `/api/v1/approvals` | Fetch cases awaiting human compliance officer review |
 | `POST` | `/api/v1/approvals/{id}/approve` | Approve dispute disbursement with manager sign-off |
 | `POST` | `/api/v1/approvals/{id}/reject` | Reject dispute claim and record compliance reason |
-| `POST` | `/api/v1/knowledge/upload` | Ingest enterprise policy PDF/DOCX into ChromaDB |
-| `GET` | `/api/v1/settings` | Inspect multi-LLM engine status and thresholds |
-| `GET` | `/health` | Live system readiness and provider connectivity |
+| `POST` | `/api/v1/knowledge/upload` | Ingest enterprise policy PDF/DOCX/TXT into vector store |
+| `GET` | `/api/v1/knowledge/search` | Semantic cosine similarity search over policy corpus |
+| `GET` | `/api/v1/reports/{id}/export` | Export compliance audit report (JSON or binary PDF download) |
+| `GET/PUT` | `/api/v1/settings` | Inspect and update multi-LLM provider routing & thresholds |
+| `GET` | `/health` | Live system readiness and health status |
 
 ---
 
@@ -246,7 +260,7 @@ python -m pytest -p no:logfire backend/tests/ -v
 - **Multi-LLM Failover Gateway**: Architected high-availability LLM orchestration integrating NVIDIA NIM (`nemotron-3-ultra-550b`) as primary reasoning tier with automated sub-second failover to Groq (`openai/gpt-oss-120b`) and deterministic offline fallbacks.
 - **Zero-Trust AI Guardrails**: Implemented an adversarial validation loop that detects prompt injection and logical contradictions, enforcing an autonomous critique and revision cycle before ledger execution.
 - **Data Privacy & Compliance**: Built a Zero-Knowledge PII Tokenization Vault ensuring customer identity, card, and bank account numbers are redacted prior to model inference, maintaining strict compliance with banking standards.
-- **Production Architecture**: Developed with FastAPI, SQLAlchemy 2.0, Pydantic v2, ChromaDB, and Docker containerization, supported by automated CI/CD pipelines and comprehensive unit testing.
+- **Production Full-Stack Architecture**: Built with FastAPI, SQLAlchemy 2.0 (SQLite WAL / PostgreSQL), Pydantic v2, hybrid RAG vector indexing, ReportLab PDF export, Vanilla ES6+ SPA + Chart.js, Docker containerization, Render Blueprint deployment, and automated pytest + GitHub Actions CI.
 
 ---
 

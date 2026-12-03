@@ -35,14 +35,18 @@ def logout(current_user: User = Depends(get_current_active_user)):
 @router.get("/me")
 def get_current_user_profile(current_user: User = Depends(get_current_active_user)):
     """Retrieves authenticated Employee profile."""
+    full_name = getattr(current_user, "name", None) or getattr(current_user, "full_name", "Employee User")
+    name_parts = full_name.split(" ", 1)
     user_data = {
         "employee_id": current_user.employee_id,
         "email": current_user.email,
-        "first_name": getattr(current_user, "first_name", "Employee"),
-        "last_name": getattr(current_user, "last_name", "User"),
+        "name": full_name,
+        "full_name": full_name,
+        "first_name": getattr(current_user, "first_name", name_parts[0]),
+        "last_name": getattr(current_user, "last_name", name_parts[1] if len(name_parts) > 1 else ""),
         "role": current_user.role.value if hasattr(current_user.role, "value") else str(current_user.role),
         "department": getattr(current_user, "department", "Operations"),
-        "is_active": current_user.is_active
+        "is_active": getattr(current_user, "is_active", True)
     }
     return api_response(
         data=user_data,
