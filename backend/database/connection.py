@@ -1,22 +1,24 @@
 from typing import Generator
 from sqlalchemy import create_engine, event, inspect, text
+from sqlalchemy.engine import Engine
 from sqlalchemy.orm import sessionmaker, Session
 from backend.config import settings
 from backend.logging import logger
 from backend.database.base import Base
 
-connect_args = {}
-if settings.DATABASE_URL.startswith("sqlite"):
-    connect_args = {"check_same_thread": False, "timeout": 15}
+_is_sqlite = settings.DATABASE_URL.startswith("sqlite")
+connect_args = {"check_same_thread": False, "timeout": 15} if _is_sqlite else {}
+engine_kwargs = {"pool_recycle": 300} if not _is_sqlite else {}
 
 engine = create_engine(
     settings.DATABASE_URL,
     connect_args=connect_args,
     pool_pre_ping=True,
-    echo=False
+    echo=False,
+    **engine_kwargs,
 )
 
-if settings.DATABASE_URL.startswith("sqlite"):
+if _is_sqlite:
     @event.listens_for(engine, "connect")
     def _set_sqlite_pragma(dbapi_connection, connection_record):
         cursor = dbapi_connection.cursor()
@@ -40,9 +42,9 @@ def get_db() -> Generator[Session, None, None]:
         db.close()
 
 
-def _ensure_schema_columns() -> None:
+def _ensure_schema_columns(target_engine: Engine = engine) -> None:
     """Safely add new columns to existing tables for zero-downtime upgrades."""
-    inspector = inspect(engine)
+    inspector = inspect(target_engine)
     if "investigations" in inspector.get_table_names():
         existing_cols = {col["name"] for col in inspector.get_columns("investigations")}
         statements = []
@@ -53,7 +55,7 @@ def _ensure_schema_columns() -> None:
         if "confidence" not in existing_cols:
             statements.append("ALTER TABLE investigations ADD COLUMN confidence FLOAT")
         if statements:
-            with engine.begin() as conn:
+            with target_engine.begin() as conn:
                 for stmt in statements:
                     conn.execute(text(stmt))
                     logger.info(f"Applied schema migration: {stmt}")
@@ -64,6 +66,12 @@ def init_db() -> None:
     logger.info("Initializing database schemas...")
     # Ensure all ORM models are registered on Base.metadata before create_all
     import backend.models  # noqa: F401
-    Base.metadata.create_all(bind=engine)
-    _ensure_schema_columns()
+    use_unpooled = bool(not _is_sqlite and settings.DATABASE_URL_UNPOOLED)
+    ddl_engine = create_engine(settings.DATABASE_URL_UNPOOLED, pool_pre_ping=True) if use_unpooled else engine
+    try:
+        Base.metadata.create_all(bind=ddl_engine)
+        _ensure_schema_columns(ddl_engine)
+    finally:
+        if use_unpooled:
+            ddl_engine.dispose()
     logger.info("Database schemas created successfully.")

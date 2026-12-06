@@ -1,5 +1,5 @@
 import os
-from typing import List, Union
+from typing import List, Optional, Union
 from pydantic import AnyHttpUrl, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -24,11 +24,12 @@ class Settings(BaseSettings):
 
     # Database
     DATABASE_URL: str = _DEFAULT_DB_URL
+    DATABASE_URL_UNPOOLED: Optional[str] = None
     ASYNC_DATABASE_URL: str = _DEFAULT_ASYNC_DB_URL
 
-    @field_validator("DATABASE_URL", mode="before")
+    @field_validator("DATABASE_URL", "DATABASE_URL_UNPOOLED", mode="before")
     @classmethod
-    def normalize_database_url(cls, v: str) -> str:
+    def normalize_database_url(cls, v: Optional[str]) -> Optional[str]:
         """Normalize legacy postgres:// URLs from free-tier cloud providers for SQLAlchemy 2.0."""
         if isinstance(v, str) and v.startswith("postgres://"):
             return v.replace("postgres://", "postgresql://", 1)

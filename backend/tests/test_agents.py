@@ -7,29 +7,52 @@ from backend.agents.agent_3_decision import DecisionIntelligenceAgent
 from backend.agents.agent_4_zero_trust import ZeroTrustDecisionValidationAgent
 from backend.agents.agent_6_privacy import ZeroKnowledgePrivacyEngine
 from backend.agents.agent_7_guardrail import PolicyGuardrailAgent
-from backend.models import Investigation
+from backend.models import Customer, Employee, Investigation
 
 
 @pytest.fixture(scope="module")
 def db_session():
     init_db()
     session = SessionLocal()
-    # Create test investigation records
-    for inv_id in ["TEST-UNDER", "TEST-OVER"]:
-        existing = session.query(Investigation).filter(Investigation.investigation_id == inv_id).first()
-        if not existing:
-            inv = Investigation(
-                investigation_id=inv_id,
-                token_id=f"TKN-{inv_id}",
-                customer_id="CUS-001",
-                title="Test Dispute",
-                description="Duplicate charge dispute",
-                created_by="TEST"
+    try:
+        if not session.query(Employee).filter(Employee.employee_id == "TEST").first():
+            session.add(
+                Employee(
+                    employee_id="TEST",
+                    name="Test Operator",
+                    email="test-op@test.riskmanager.ai",
+                    password_hash="not-for-login",
+                )
             )
-            session.add(inv)
-    session.commit()
-    yield session
-    session.close()
+            session.commit()
+        if not session.query(Customer).filter(Customer.customer_id == "CUS-001").first():
+            session.add(
+                Customer(
+                    customer_id="CUS-001",
+                    name="Test Customer",
+                    email="cus-001@test.riskmanager.ai",
+                    phone="+91-9000000001",
+                    account_number="TEST-ACC-001",
+                )
+            )
+            session.commit()
+        # Create test investigation records
+        for inv_id in ["TEST-UNDER", "TEST-OVER"]:
+            existing = session.query(Investigation).filter(Investigation.investigation_id == inv_id).first()
+            if not existing:
+                inv = Investigation(
+                    investigation_id=inv_id,
+                    token_id=f"TKN-{inv_id}",
+                    customer_id="CUS-001",
+                    title="Test Dispute",
+                    description="Duplicate charge dispute",
+                    created_by="TEST"
+                )
+                session.add(inv)
+        session.commit()
+        yield session
+    finally:
+        session.close()
 
 
 def test_intelligent_intake_fallback():
