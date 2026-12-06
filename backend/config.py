@@ -30,10 +30,15 @@ class Settings(BaseSettings):
     @field_validator("DATABASE_URL", "DATABASE_URL_UNPOOLED", mode="before")
     @classmethod
     def normalize_database_url(cls, v: Optional[str]) -> Optional[str]:
-        """Normalize legacy postgres:// URLs from free-tier cloud providers for SQLAlchemy 2.0."""
-        if isinstance(v, str) and v.startswith("postgres://"):
-            return v.replace("postgres://", "postgresql://", 1)
-        return v
+        """Normalize cloud DB URLs (quotes, postgres://, postgresql+psycopg://) for SQLAlchemy + psycopg2."""
+        if not isinstance(v, str):
+            return v
+        cleaned = v.strip().strip('"').strip("'")
+        if cleaned.startswith("postgres://"):
+            cleaned = cleaned.replace("postgres://", "postgresql://", 1)
+        elif cleaned.startswith("postgresql+psycopg://"):
+            cleaned = cleaned.replace("postgresql+psycopg://", "postgresql://", 1)
+        return cleaned
 
     # CORS
     BACKEND_CORS_ORIGINS: List[str] = [
