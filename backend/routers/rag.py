@@ -17,9 +17,10 @@ def upload_policy_document(
     current_user: User = Depends(get_current_active_user)
 ):
     """Uploads a PDF, DOCX, or TXT enterprise policy document into the ChromaDB RAG vector store."""
-    temp_dir = "temp_uploads"
+    temp_dir = "/tmp/temp_uploads" if (os.getenv("VERCEL") or os.getenv("VERCEL_ENV")) else "temp_uploads"
     os.makedirs(temp_dir, exist_ok=True)
-    temp_path = os.path.join(temp_dir, file.filename)
+    safe_name = os.path.basename(file.filename or "policy.txt")
+    temp_path = os.path.join(temp_dir, safe_name)
 
     try:
         with open(temp_path, "wb") as buffer:

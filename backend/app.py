@@ -1,7 +1,8 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
+import threading
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse
@@ -32,13 +33,29 @@ from backend.routers import (
 )
 
 
+_init_lock = threading.Lock()
+_app_initialized = False
+
+
+def ensure_initialized() -> None:
+    """Thread-safe one-time DB schema + seed bootstrap for persistent and serverless runtimes."""
+    global _app_initialized
+    if _app_initialized:
+        return
+    with _init_lock:
+        if _app_initialized:
+            return
+        init_db()
+        seed_database()
+        _app_initialized = True
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Application startup and shutdown lifecycle event handler."""
     logger.info(f"Starting {settings.PROJECT_NAME} (v{settings.VERSION})...")
     try:
-        init_db()
-        seed_database()
+        ensure_initialized()
     except Exception as e:
         logger.warning(f"Startup initialization notice: {e}")
     yield
@@ -57,7 +74,17 @@ app = FastAPI(
 
 frontend_path = Path(__file__).resolve().parent.parent / "frontend"
 
-# 1. Custom Middlewares
+# 1. Custom Middlewares & Serverless Cold-Start Guard
+@app.middleware("http")
+async def bootstrap_on_cold_start(request: Request, call_next):
+    if not _app_initialized and request.url.path.startswith(settings.API_V1_STR):
+        try:
+            ensure_initialized()
+        except Exception as e:
+            logger.warning(f"Lazy bootstrap warning: {e}")
+    return await call_next(request)
+
+
 app.add_middleware(RequestLoggingMiddleware)
 
 # 2. CORS Middleware
@@ -99,7 +126,8 @@ def health_check():
     return {"status": "HEALTHY", "environment": getattr(settings, "ENVIRONMENT", "production")}
 
 
-app.mount("/static", StaticFiles(directory=str(frontend_path)), name="static")
+if frontend_path.exists():
+    app.mount("/static", StaticFiles(directory=str(frontend_path)), name="static")
 
 
 @app.get("/{full_path:path}", include_in_schema=False)

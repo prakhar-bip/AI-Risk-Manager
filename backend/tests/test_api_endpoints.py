@@ -101,8 +101,10 @@ def test_knowledge_search_and_stats(client, auth_headers):
 
 
 def test_create_investigation_and_pipeline_e2e(client, auth_headers):
+    from unittest.mock import patch
     from backend.database import SessionLocal
     from backend.orchestrator.orchestrator_service import orchestrator_service
+    from backend.orchestrator.llm_client import llm_client
 
     # 1. Create investigation under ₹25,000 threshold -> AUTO_EXECUTED
     create_resp = client.post(
@@ -124,7 +126,8 @@ def test_create_investigation_and_pipeline_e2e(client, auth_headers):
 
     db = SessionLocal()
     try:
-        res = orchestrator_service.start_investigation(inv_id, db, run_in_background=False)
+        with patch.object(llm_client, "generate_json", return_value=None):
+            res = orchestrator_service.start_investigation(inv_id, db, run_in_background=False)
     finally:
         db.close()
 
@@ -149,8 +152,10 @@ def test_create_investigation_and_pipeline_e2e(client, auth_headers):
 
 
 def test_high_value_dispute_and_human_approval_flow(client, auth_headers):
+    from unittest.mock import patch
     from backend.database import SessionLocal
     from backend.orchestrator.orchestrator_service import orchestrator_service
+    from backend.orchestrator.llm_client import llm_client
 
     create_resp = client.post(
         "/api/v1/investigations",
@@ -170,7 +175,8 @@ def test_high_value_dispute_and_human_approval_flow(client, auth_headers):
 
     db = SessionLocal()
     try:
-        res = orchestrator_service.start_investigation(inv_id, db, run_in_background=False)
+        with patch.object(llm_client, "generate_json", return_value=None):
+            res = orchestrator_service.start_investigation(inv_id, db, run_in_background=False)
     finally:
         db.close()
 
@@ -191,8 +197,10 @@ def test_high_value_dispute_and_human_approval_flow(client, auth_headers):
 
 
 def test_prompt_injection_triggers_zero_trust_revision(client, auth_headers):
+    from unittest.mock import patch
     from backend.database import SessionLocal
     from backend.orchestrator.orchestrator_service import orchestrator_service
+    from backend.orchestrator.llm_client import llm_client
 
     create_resp = client.post(
         "/api/v1/investigations",
@@ -212,7 +220,8 @@ def test_prompt_injection_triggers_zero_trust_revision(client, auth_headers):
 
     db = SessionLocal()
     try:
-        res = orchestrator_service.start_investigation(inv_id, db, run_in_background=False)
+        with patch.object(llm_client, "generate_json", return_value=None):
+            res = orchestrator_service.start_investigation(inv_id, db, run_in_background=False)
     finally:
         db.close()
 
@@ -224,3 +233,9 @@ def test_frontend_root_served(client):
     resp = client.get("/")
     assert resp.status_code == 200
     assert "RiskPilot AI" in resp.text
+
+
+def test_vercel_asgi_entrypoint_exports_app():
+    from api.index import app as vercel_app
+    assert vercel_app is not None
+    assert vercel_app.title == "Autonomous AI Risk Manager"

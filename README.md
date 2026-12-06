@@ -204,6 +204,7 @@ uvicorn backend.app:app --host 0.0.0.0 --port 8000 --reload
 Deploy this application live at zero cost on **Render**, **Hugging Face Spaces (16 GB RAM)**, or **Koyeb** — see the complete step-by-step guide in [DEPLOYMENT.md](DEPLOYMENT.md).
 
 - **1-Click Render Blueprint**: Uses [`render.yaml`](render.yaml) with lean [`requirements.txt`](requirements.txt) (~75 MB footprint, <120 MB RAM) and auto-seeded startup.
+- **Native Vercel Serverless ASGI**: Includes [`api/index.py`](api/index.py) and [`vercel.json`](vercel.json) with automatic `/tmp` storage & synchronous pipeline execution when deployed on Vercel.
 - **Persistent Cloud DB (Optional)**: Plug in a free PostgreSQL URI from **Neon** or **Supabase** via `DATABASE_URL`.
 - **Zero-Key Demo Mode**: Runs 100% end-to-end immediately via the Tier-3 Deterministic Engine even before adding free **Groq** (`GROQ_API_KEY`) or **NVIDIA NIM** (`NVIDIA_API_KEY`) credentials.
 

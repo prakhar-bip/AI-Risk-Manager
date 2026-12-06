@@ -39,6 +39,24 @@ Render provides a free web service tier with automatic HTTPS URLs (`https://your
 
 ---
 
+## Option 1B: Deploy Full-Stack on Vercel (Free Hobby Tier)
+
+The repository includes native Vercel serverless ASGI support ([api/index.py](api/index.py) and [vercel.json](vercel.json)), automatically routing `/tmp` storage and synchronous pipeline execution when `VERCEL=1` is detected.
+
+1. **Connect Repository to Vercel**:
+   - Sign in at [vercel.com](https://vercel.com) with **GitHub** -> **Add New... -> Project** -> import `prakhar-bip/AI-Risk-Manager`.
+2. **Project Settings**:
+   - Leave **Framework Preset** as `Other` (Vercel automatically picks up `api/index.py`, `requirements.txt`, and `vercel.json`).
+3. **Environment Variables (Recommended)**:
+   - `SECRET_KEY`: Any long random 32+ character string
+   - `PRIMARY_LLM_PROVIDER`: `groq` *(or `nvidia`)*
+   - `GROQ_API_KEY`: *(optional free key from console.groq.com)*
+   - `NVIDIA_API_KEY`: *(optional free key from build.nvidia.com)*
+   - `DATABASE_URL`: *(recommended for permanent persistence across serverless invocations — free Neon PostgreSQL URI from [neon.tech](https://neon.tech); without it, `/tmp/riskmanager.db` auto-seeds per instance)*
+4. **Click Deploy** -> Open `https://<your-project>.vercel.app`.
+
+---
+
 ## Option 2: Deploy on Hugging Face Spaces (16 GB RAM Free — Docker SDK)
 
 Hugging Face Spaces offers **2 vCPUs + 16 GB RAM free** on CPU Basic using the included `Dockerfile`.

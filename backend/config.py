@@ -4,12 +4,18 @@ from pydantic import AnyHttpUrl, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
+_IS_SERVERLESS = bool(os.getenv("VERCEL") or os.getenv("VERCEL_ENV") or os.getenv("SERVERLESS_MODE", "").lower() == "true")
+_DEFAULT_DB_URL = "sqlite:////tmp/riskmanager.db" if _IS_SERVERLESS else "sqlite:///./riskmanager.db"
+_DEFAULT_ASYNC_DB_URL = "sqlite+aiosqlite:////tmp/riskmanager.db" if _IS_SERVERLESS else "sqlite+aiosqlite:///./riskmanager.db"
+_DEFAULT_CHROMA_DIR = "/tmp/chroma_db" if _IS_SERVERLESS else "./chroma_db"
+
+
 class Settings(BaseSettings):
     PROJECT_NAME: str = "Autonomous AI Risk Manager"
     VERSION: str = "1.2.0"
     API_V1_STR: str = "/api/v1"
-    ENVIRONMENT: str = "development"
-    DEBUG: bool = True
+    ENVIRONMENT: str = "production" if _IS_SERVERLESS else "development"
+    DEBUG: bool = not _IS_SERVERLESS
 
     # Auth & JWT
     SECRET_KEY: str = "riskmanager-enterprise-super-secret-jwt-key-for-local-development"
@@ -17,8 +23,8 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24  # 1 day
 
     # Database
-    DATABASE_URL: str = "sqlite:///./riskmanager.db"
-    ASYNC_DATABASE_URL: str = "sqlite+aiosqlite:///./riskmanager.db"
+    DATABASE_URL: str = _DEFAULT_DB_URL
+    ASYNC_DATABASE_URL: str = _DEFAULT_ASYNC_DB_URL
 
     @field_validator("DATABASE_URL", mode="before")
     @classmethod
@@ -59,7 +65,7 @@ class Settings(BaseSettings):
     GROQ_MAX_TOKENS: int = 4096
 
     # RAG & ChromaDB
-    CHROMA_PERSIST_DIR: str = "./chroma_db"
+    CHROMA_PERSIST_DIR: str = _DEFAULT_CHROMA_DIR
     EMBEDDING_MODEL_NAME: str = "all-MiniLM-L6-v2"
 
     # Financial Compliance & Policy Controls

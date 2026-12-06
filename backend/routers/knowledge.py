@@ -23,8 +23,8 @@ retrieval_service = KnowledgeRetrievalService(
 retrieval_service.search_service.vector_store = doc_service.vector_store
 doc_repo = DocumentRepository()
 
-UPLOAD_DIR = os.path.join(os.getcwd(), "uploads")
-os.makedirs(UPLOAD_DIR, exist_ok=True)
+UPLOAD_DIR = "/tmp/uploads" if (os.getenv("VERCEL") or os.getenv("VERCEL_ENV")) else os.path.join(os.getcwd(), "uploads")
+MAX_UPLOAD_BYTES = 5 * 1024 * 1024  # 5 MB limit for public free-tier safety
 
 
 @router.post("/upload")
@@ -35,13 +35,23 @@ def upload_document(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_active_user)
 ):
-    """Uploads PDF/DOCX/TXT policy document, chunks text, and indexes vectors into ChromaDB."""
-    filename = file.filename or "uploaded_document.pdf"
-    doc_title = title or os.path.splitext(filename)[0]
+    """Uploads PDF/DOCX/TXT policy document, chunks text, and indexes vectors into vector store."""
+    os.makedirs(UPLOAD_DIR, exist_ok=True)
+    raw_name = os.path.basename(file.filename or "uploaded_document.pdf")
+    filename = raw_name or "uploaded_document.pdf"
+    ext = os.path.splitext(filename)[1].lower()
+    if ext not in {".pdf", ".docx", ".doc", ".txt"}:
+        raise HTTPException(status_code=400, detail="Unsupported file type. Allowed: .pdf, .docx, .txt")
 
+    doc_title = title or os.path.splitext(filename)[0]
     save_path = os.path.join(UPLOAD_DIR, filename)
+
+    content = file.file.read(MAX_UPLOAD_BYTES + 1)
+    if len(content) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="Uploaded document exceeds 5 MB limit.")
+
     with open(save_path, "wb") as buffer:
-        shutil.copyfileobj(file.file, buffer)
+        buffer.write(content)
 
     try:
         doc = doc_service.process_and_index_document(

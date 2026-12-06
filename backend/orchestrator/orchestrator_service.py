@@ -1,3 +1,4 @@
+import os
 import threading
 from typing import Dict, Any, Optional
 from sqlalchemy.orm import Session
@@ -34,7 +35,8 @@ class OrchestratorService:
         if not inv:
             raise ValueError(f"Investigation {investigation_id_or_token} not found.")
 
-        if run_in_background:
+        is_serverless = bool(os.getenv("VERCEL") or os.getenv("VERCEL_ENV") or os.getenv("SERVERLESS_MODE", "").lower() == "true")
+        if run_in_background and not is_serverless:
             # Run asynchronously in background thread so caller returns immediately and polling updates DB
             def worker():
                 from backend.database import SessionLocal
